@@ -50,11 +50,21 @@
 
   <div class="topbar">
     <h2 style="margin:0;">BMS Requirements &amp; Test Manager</h2>
-    <a href="/pdf" target="_blank" class="btn success">View / Download Live PDF</a>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button type="button" onclick="syncAndReload()">Sync from Drive</button>
+      <a href="/pdf" target="_blank" class="btn success">View / Download Live PDF</a>
+    </div>
   </div>
 
   <div id="latexBadge" class="badge">Checking LaTeX...</div>
-
+<div class="ocr-box" id="driveBar">
+  <strong style="font-size:13px;">Google Drive:</strong>
+  <span id="driveState" style="font-size:13px;">Checking...</span>
+  <input type="text" id="driveFolderInput" placeholder="Drive Folder ID (auto-created if empty)" style="flex:1; min-width:200px;">
+  <button type="button" onclick="saveDriveFolder()">Save / Enable</button>
+  <button type="button" onclick="disconnectDrive()">Disconnect</button>
+  <a href="/api/gdrive/connect" class="btn primary" id="driveLoginBtn">Login with Google</a>
+</div>
   <div class="stats">
     <span class="pill" id="statTotal">Total Tests: 0</span>
     <span class="pill pass" id="statPass">PASS: 0</span>
@@ -250,6 +260,10 @@
       el.style.color = isError ? '#842029' : '#0f5132';
     }
 
+    function hideStatus() {
+      document.getElementById('statusMsg').style.display = 'none';
+    }
+
     async function checkLatex() {
       const badge = document.getElementById('latexBadge');
       try {
@@ -263,7 +277,6 @@
       }
     }
 
-    // --- Requirements Loading & Pagination ---
     async function loadDropdownReqs() {
       const res = await fetch('/api/requirements/all');
       allDropdownReqs = await res.json();
@@ -310,7 +323,6 @@
     function changeReqPage(delta) { reqPage += delta; loadRequirements(); }
     function debounceReq() { clearTimeout(reqTimer); reqTimer = setTimeout(() => { reqPage = 1; loadRequirements(); }, 250); }
 
-    // --- Test Cases Loading & Pagination ---
     async function loadTests() {
       const q = encodeURIComponent(document.getElementById('testSearch').value.trim());
       const st = encodeURIComponent(document.getElementById('testStatusFilter').value);
@@ -349,32 +361,47 @@
 
     function changeTestPage(delta) { testPage += delta; loadTests(); }
     function debounceTest() { clearTimeout(testTimer); testTimer = setTimeout(() => { testPage = 1; loadTests(); }, 250); }
-
-    // --- Requirement CRUD ---
-    document.getElementById('reqForm').addEventListener('submit', async e => {
+document.getElementById('reqForm').addEventListener('submit', async e => {
       e.preventDefault();
-      const payload = {
-        reqId: document.getElementById('reqFormId').value,
-        title: document.getElementById('reqFormTitle').value,
-        description: document.getElementById('reqFormDesc').value,
-      };
-      const url = editReqDbId === null ? '/api/requirements' : `/api/requirements/${editReqDbId}`;
-      const method = editReqDbId === null ? 'POST' : 'PUT';
+      const btn = document.getElementById('reqSubmitBtn');
+      if (btn.disabled) return;
+      const prevText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Saving...';
 
-      const res = await fetch(url, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      if (!res.ok) return showStatus(data.error || 'Failed to save requirement.', true);
+      try {
+        const payload = {
+          reqId: document.getElementById('reqFormId').value,
+          title: document.getElementById('reqFormTitle').value,
+          description: document.getElementById('reqFormDesc').value,
+        };
+        const url = editReqDbId === null ? '/api/requirements' : `/api/requirements/${editReqDbId}`;
+        const method = editReqDbId === null ? 'POST' : 'PUT';
 
-      cancelReqEdit();
-      await Promise.all([loadDropdownReqs(), loadRequirements(), loadTests()]);
-      showStatus(data.pdf_ok ? 'Requirement saved & PDF updated!' : 'Requirement saved (LaTeX error).', !data.pdf_ok);
+        const res = await fetch(url, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showStatus(data.error || 'Failed to save requirement.', true);
+          return;
+        }
+
+        cancelReqEdit();
+        await Promise.all([loadDropdownReqs(), loadRequirements(), loadTests()]);
+        showStatus(data.pdf_ok ? 'Requirement saved & PDF updated!' : 'Requirement saved (LaTeX error).', !data.pdf_ok);
+      } catch {
+        showStatus('Network error while saving requirement.', true);
+      } finally {
+        btn.disabled = false;
+        if (btn.textContent === 'Saving...') btn.textContent = prevText;
+      }
     });
-
-    function editReq(id) {
+    
+    
+  function editReq(id) {
       const r = currentReqs.find(x => x.id === id);
       if (!r) return;
       editReqDbId = id;
@@ -401,7 +428,6 @@
       showStatus('Requirement deleted.', false);
     }
 
-    // --- OCR ---
     async function runOcr() {
       const file = document.getElementById('ocrFile').files[0];
       if (!file) return alert('Choose a screenshot first.');
@@ -425,34 +451,49 @@
       showStatus(`Extracted ${entries.length} BMS fields!`, false);
     }
 
-    // --- Test Case CRUD ---
     document.getElementById('bmsForm').addEventListener('submit', async e => {
       e.preventDefault();
-      const fd = new FormData();
-      textFields.forEach(f => fd.append(f, document.getElementById(f).value));
-
-      const f1 = document.getElementById('setupImgFile').files[0];
-      const f2 = document.getElementById('evidenceImgFile').files[0];
-      if (f1) fd.append('setupImgFile', f1);
-      if (f2) fd.append('evidenceImgFile', f2);
-
+      const btn = document.getElementById('submitBtn');
+      if (btn.disabled) return;
+      const prevText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'Saving & Compiling PDF...';
       showStatus('Saving & compiling LaTeX PDF...', false);
 
-      const url = editTestDbId === null ? '/api/tests' : `/api/tests/${editTestDbId}`;
-      const method = editTestDbId === null ? 'POST' : 'PUT';
+      try {
+        const fd = new FormData();
+        textFields.forEach(f => fd.append(f, document.getElementById(f).value));
 
-      const res = await fetch(url, { method, body: fd });
-      const data = await res.json();
-      if (!res.ok) return showStatus(data.error || 'Save failed', true);
+        const f1 = document.getElementById('setupImgFile').files[0];
+        const f2 = document.getElementById('evidenceImgFile').files[0];
+        if (f1) fd.append('setupImgFile', f1);
+        if (f2) fd.append('evidenceImgFile', f2);
 
-      cancelEdit();
-      await loadTests();
-      showStatus(
-        data.pdf_ok ? 'Saved to SQLite and PDF compiled!' : 'Saved to SQLite, but LaTeX compile failed (check terminal).',
-        !data.pdf_ok
-      );
+        const url = editTestDbId === null ? '/api/tests' : `/api/tests/${editTestDbId}`;
+        const method = editTestDbId === null ? 'POST' : 'PUT';
+
+        const res = await fetch(url, { method, body: fd });
+        const data = await res.json();
+        if (!res.ok) {
+          showStatus(data.error || 'Save failed', true);
+          return;
+        }
+
+        cancelEdit();
+        await loadTests();
+        showStatus(
+          data.pdf_ok ? 'Saved to SQLite and PDF compiled!' : 'Saved to SQLite, but LaTeX compile failed (check terminal).',
+          !data.pdf_ok
+        );
+      } catch {
+        showStatus('Network error while saving test case.', true);
+      } finally {
+        btn.disabled = false;
+        if (btn.textContent === 'Saving & Compiling PDF...') btn.textContent = prevText;
+      }
     });
 
+    
     function editRow(id) {
       const t = currentTests.find(x => x.id === id);
       if (!t) return;
@@ -486,11 +527,63 @@
       await loadTests();
       showStatus(data.pdf_ok ? 'Deleted & PDF updated.' : 'Deleted, LaTeX error.', !data.pdf_ok);
     }
+async function loadDriveStatus() {
+  const res = await fetch('/api/gdrive/status');
+  const d = await res.json();
+  document.getElementById('driveFolderInput').value = d.folder_id || '';
+  const stateEl = document.getElementById('driveState');
+  if (d.enabled) {
+    stateEl.innerHTML = '<b style="color:#0f5132;">Connected</b>';
+  } else if (d.has_token) {
+    stateEl.innerHTML = '<b style="color:#664d03;">Paused (Local Only)</b>';
+  } else {
+    stateEl.innerHTML = '<b style="color:#842029;">Not Logged In</b>';
+  }
+  document.getElementById('driveLoginBtn').style.display = d.has_credentials ? 'inline-block' : 'none';
+}
+
+async function saveDriveFolder() {
+  const folder_id = document.getElementById('driveFolderInput').value.trim();
+  await fetch('/api/gdrive/toggle', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ enabled: true, folder_id }),
+  });
+  await loadDriveStatus();
+  await syncAndReload();
+}
+
+async function disconnectDrive() {
+  await fetch('/api/gdrive/toggle', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ enabled: false }),
+  });
+  await loadDriveStatus();
+  showStatus('Google Drive paused — working in Local Only mode.', false);
+}
+
+
+    async function syncAndReload() {
+      showStatus('Syncing latest SQLite DB from Google Drive...', false);
+      try {
+        const res = await fetch('/api/sync-down', { method: 'POST' });
+        const data = await res.json();
+        if (!res.ok) {
+          showStatus(data.error || 'Drive sync failed.', true);
+        } else if (data.synced) {
+          showStatus(data.message, false);
+        } else {
+          hideStatus(); // Local mode (Drive not enabled)
+        }
+      } catch {
+        showStatus('Could not reach server for Drive sync.', true);
+      }
+      await Promise.all([loadDropdownReqs(), loadRequirements(), loadTests()]);
+    }
 
     checkLatex();
-    loadDropdownReqs();
-    loadRequirements();
-    loadTests();
+    syncAndReload();
   </script>
 </body>
 </html>
