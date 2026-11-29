@@ -1,0 +1,44 @@
+\section*{BMS Requirements}
+\begin{tabularx}{\textwidth}{|l|p{4.2cm}|X|}
+  \hline
+  \rowcolor{gray!15} \textbf{Req ID} & \textbf{Title} & \textbf{Description} \\ \hline
+  \textbf{OGO-REQ-PT-001} & OV warning & the bms shall 3500.. \\ \hline
+\end{tabularx}
+
+\section*{Test Summary Index}
+\begin{tabularx}{\textwidth}{|l|l|c|X|}
+  \hline
+  \rowcolor{gray!15} \textbf{Requirement ID} & \textbf{Test Case ID} & \textbf{Status} & \textbf{Tester / Date} \\ \hline
+  req-001 & TC-001-01 & \cellcolor{green!15}\textbf{\textcolor{green!50!black}{PASS}} & Dj \\ \hline
+  req-001 & TC-001-01 & \cellcolor{green!15}\textbf{\textcolor{green!50!black}{PASS}} & Dj \\ \hline
+\end{tabularx}
+
+\section*{Detailed BMS Test Cases}
+
+\begin{tabularx}{\textwidth}{|>{\bfseries\columncolor{gray!10}}p{4.3cm}|X|}
+  \hline
+  1. Requirement ID & req-001 \\ \hline
+  2. Test Case ID & \textbf{TC-001-01} \\ \hline
+  3. Test Setup & All prior alarms are off. \\ \hline
+  4. Initial Conditions & cell over voltage -3500 \\ \hline
+  5. Test Procedure & CONECT AND CHARGE \\ \hline
+  6. Expected Result & WARKING OF OVER VOLTAGE \\ \hline
+  7. Acceptance Criteria & WITH VOLTAGE DELTA 20mV \\ \hline
+  8. Pass / Fail Status & \cellcolor{green!15}\textbf{\textcolor{green!50!black}{PASS}} \\ \hline
+  9. Evidence \& Approval & Battery Status: Protection \newline Cell 1: 3326 mV | 24℃ \newline Cell 10: 3328 mV | 23 ℃ \newline Cell 11: 3327 mV | 23 ℃ \newline Cell 12: 3327 mV | 23 ℃ \newline Cell 13: 3330 mV | 23 ℃ \newline Cell 14: 3329 mV | 23℃ \newline Cell 15: 3329 mV | 23 ℃ \newline Cell 16: 3330 mV | 23 ℃ \newline Cell 2: 3326 mV | 3327 mV \newline Cell 3: 3327 mV | 23 ℃ \newline Cell 4: 3326 mV | 24℃ \newline Cell 5: 3327 mV | 3327 mV \newline Cell 6: 3327 mV | 23 ℃ \newline Cell 7: 3327 mV | 23℃ \newline Cell 8: 3327 mV | 23 ℃ \newline Cell 9: 3328 mV | 23 ℃ \newline Cell Balancing Status: O \newline Cell Delta Temp ($^\circ$C): 1 \newline Cell Delta Voltage (mv): 4 \newline Charge OC Time: 0 min \newline Communication Status: OK \newline Cum Charge Time (hr): 136.3 \newline Cum Chrg Energy(kWh): 93.5 \newline Cum Discharge (Ah): 1648.7 \newline Cum Discharge (kwh): 1.23 \newline Cum Discharge Time(hr): 1322.8 \newline Cumulative Charge (Ah): 1979.0 \newline Cycle Count: 24 \newline Discharge OC Time: 0 min \newline MOSFET Status: Check Batt Alm \newline Max Cell Temp ($^\circ$C): 24 \newline Max Cell Voltage (mv): 3330 \newline Max Chrg Curr Limit (C): 0 \newline Min Cell Temp ($^\circ$C): 23 \newline Min Cell Voltage (mv): 3326 \newline Module Internal Temp ($^\circ$C): 33 \newline Mosfet Temp ($^\circ$C): 24 \newline Pack Current (A): 0.00 \newline Pack Voltage (V): 53.07 \newline RTC: 2026-10-17 14:11:49 Software Version \newline SOC (\%): 86 \newline SOH (\%): 100 \newline \vspace{4pt} \includegraphics[width=0.85\linewidth, height=5cm, keepaspectratio]{images/1795813885_ALARM.png} \newline \textbf{Approved by:} Dj \\ \hline
+\end{tabularx}
+\vspace{0.6cm}
+
+\begin{tabularx}{\textwidth}{|>{\bfseries\columncolor{gray!10}}p{4.3cm}|X|}
+  \hline
+  1. Requirement ID & req-001 \\ \hline
+  2. Test Case ID & \textbf{TC-001-01} \\ \hline
+  3. Test Setup & All prior alarms are off. \\ \hline
+  4. Initial Conditions & cell over voltage -3500 \\ \hline
+  5. Test Procedure & CONECT AND CHARGE \\ \hline
+  6. Expected Result & WARKING OF OVER VOLTAGE \\ \hline
+  7. Acceptance Criteria & WITH VOLTAGE DELTA 20mV \\ \hline
+  8. Pass / Fail Status & \cellcolor{green!15}\textbf{\textcolor{green!50!black}{PASS}} \\ \hline
+  9. Evidence \& Approval & Battery Status: Protection \newline Cell 1: 3326 mV | 24℃ \newline Cell 10: 3328 mV | 23 ℃ \newline Cell 11: 3327 mV | 23 ℃ \newline Cell 12: 3327 mV | 23 ℃ \newline Cell 13: 3330 mV | 23 ℃ \newline Cell 14: 3329 mV | 23℃ \newline Cell 15: 3329 mV | 23 ℃ \newline Cell 16: 3330 mV | 23 ℃ \newline Cell 2: 3326 mV | 3327 mV \newline Cell 3: 3327 mV | 23 ℃ \newline Cell 4: 3326 mV | 24℃ \newline Cell 5: 3327 mV | 3327 mV \newline Cell 6: 3327 mV | 23 ℃ \newline Cell 7: 3327 mV | 23℃ \newline Cell 8: 3327 mV | 23 ℃ \newline Cell 9: 3328 mV | 23 ℃ \newline Cell Balancing Status: O \newline Cell Delta Temp ($^\circ$C): 1 \newline Cell Delta Voltage (mv): 4 \newline Charge OC Time: 0 min \newline Communication Status: OK \newline Cum Charge Time (hr): 136.3 \newline Cum Chrg Energy(kWh): 93.5 \newline Cum Discharge (Ah): 1648.7 \newline Cum Discharge (kwh): 1.23 \newline Cum Discharge Time(hr): 1322.8 \newline Cumulative Charge (Ah): 1979.0 \newline Cycle Count: 24 \newline Discharge OC Time: 0 min \newline MOSFET Status: Check Batt Alm \newline Max Cell Temp ($^\circ$C): 24 \newline Max Cell Voltage (mv): 3330 \newline Max Chrg Curr Limit (C): 0 \newline Min Cell Temp ($^\circ$C): 23 \newline Min Cell Voltage (mv): 3326 \newline Module Internal Temp ($^\circ$C): 33 \newline Mosfet Temp ($^\circ$C): 24 \newline Pack Current (A): 0.00 \newline Pack Voltage (V): 53.07 \newline RTC: 2026-10-17 14:11:49 Software Version \newline SOC (\%): 86 \newline SOH (\%): 100 \newline \vspace{4pt} \includegraphics[width=0.85\linewidth, height=5cm, keepaspectratio]{images/1795813885_ALARM.png} \newline \textbf{Approved by:} Dj \\ \hline
+\end{tabularx}
+\vspace{0.6cm}

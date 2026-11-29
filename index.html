@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BMS Live Test Manager (SQLite)</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 1020px; margin: 1.5rem auto; padding: 0 1rem; color: #222; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 0.75rem; }
+    .stats { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 1rem; }
+    .pill { padding: 5px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; background: #eee; }
+    .pill.pass { background: #d1e7dd; color: #0f5132; }
+    .pill.fail { background: #f8d7da; color: #842029; }
+    .pill.pend { background: #fff3cd; color: #664d03; }
+    .badge { padding: 6px 10px; border-radius: 4px; font-size: 13px; margin-bottom: 0.75rem; display: inline-block; }
+    .badge.ok { background: #d1e7dd; color: #0f5132; }
+    .badge.err { background: #f8d7da; color: #842029; }
+    .card { border: 1px solid #ddd; border-radius: 8px; padding: 14px 16px; margin-bottom: 1.25rem; background: #fff; }
+    .card summary { cursor: pointer; font-weight: 700; font-size: 16px; }
+    .ocr-box { background: #f8f9fa; border: 1px solid #ddd; border-radius: 6px; padding: 10px 12px; margin-bottom: 1rem; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 0.75rem 0; }
+    .toolbar input[type="text"] { flex: 1; min-width: 180px; }
+    .toolbar select { width: auto; }
+    .pager { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 0.5rem; font-size: 13px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .full { grid-column: 1 / -1; }
+    @media (max-width: 650px) { .grid { grid-template-columns: 1fr; } }
+    label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+    input[type="text"], select, textarea {
+      width: 100%; padding: 8px; box-sizing: border-box; font-size: 14px;
+      border: 1px solid #ccc; border-radius: 4px; font-family: inherit;
+    }
+    textarea { min-height: 68px; resize: vertical; }
+    .img-row { display: flex; gap: 8px; align-items: center; margin-top: 4px; flex-wrap: wrap; }
+    .img-row input[type="text"] { flex: 1; min-width: 200px; }
+    button, .btn {
+      padding: 7px 13px; cursor: pointer; font-size: 14px; border-radius: 4px;
+      border: 1px solid #999; background: #f4f4f4; text-decoration: none; color: #222; display: inline-block;
+    }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .primary { background: #0d6efd; color: #fff; border-color: #0d6efd; }
+    .success { background: #198754; color: #fff; border-color: #198754; }
+    table { width: 100%; border-collapse: collapse; margin: 0.5rem 0; font-size: 14px; }
+    th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+    th { background: #f7f7f7; }
+    #statusMsg { padding: 8px 12px; border-radius: 4px; margin-bottom: 1rem; display: none; font-size: 14px; }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <h2 style="margin:0;">BMS Requirements &amp; Test Manager</h2>
+    <a href="/pdf" target="_blank" class="btn success">View / Download Live PDF</a>
+  </div>
+
+  <div id="latexBadge" class="badge">Checking LaTeX...</div>
+
+  <div class="stats">
+    <span class="pill" id="statTotal">Total Tests: 0</span>
+    <span class="pill pass" id="statPass">PASS: 0</span>
+    <span class="pill fail" id="statFail">FAIL: 0</span>
+    <span class="pill pend" id="statPend">PENDING: 0</span>
+  </div>
+
+  <div id="statusMsg"></div>
+
+  <!-- STEP A: REQUIREMENTS -->
+  <details class="card" open>
+    <summary>Step A: Manage BMS Requirements (<span id="reqCount">0</span>)</summary>
+    <form id="reqForm" class="grid" style="margin-top:12px;">
+      <div>
+        <label>Requirement ID</label>
+        <input type="text" id="reqFormId" placeholder="e.g. BMS-REQ-OVP-01" required>
+      </div>
+      <div>
+        <label>Requirement Title</label>
+        <input type="text" id="reqFormTitle" placeholder="e.g. Cell Over-Voltage Protection" required>
+      </div>
+      <div class="full">
+        <label>Requirement Description</label>
+        <textarea id="reqFormDesc" placeholder="e.g. BMS shall open charge MOSFET when any cell exceeds 3650 mV for > 1 s." required></textarea>
+      </div>
+      <div class="full">
+        <button type="submit" class="primary" id="reqSubmitBtn">Add Requirement</button>
+        <button type="button" id="reqCancelBtn" style="display:none;" onclick="cancelReqEdit()">Cancel</button>
+      </div>
+    </form>
+
+    <div class="toolbar">
+      <input type="text" id="reqSearch" placeholder="Search requirements (ID, title, description)..." oninput="debounceReq()">
+      <select id="reqPerPage" onchange="reqPage=1; loadRequirements();">
+        <option value="5">5 / page</option>
+        <option value="10" selected>10 / page</option>
+        <option value="25">25 / page</option>
+      </select>
+    </div>
+
+    <table>
+      <thead>
+        <tr><th>Req ID</th><th>Title</th><th>Description</th><th>Actions</th></tr>
+      </thead>
+      <tbody id="reqBody"></tbody>
+    </table>
+
+    <div class="pager">
+      <span id="reqPageInfo">Page 1 of 1</span>
+      <div>
+        <button type="button" id="reqPrevBtn" onclick="changeReqPage(-1)">Prev</button>
+        <button type="button" id="reqNextBtn" onclick="changeReqPage(1)">Next</button>
+      </div>
+    </div>
+  </details>
+
+  <!-- STEP B: TEST CASES -->
+  <div class="card">
+    <h3 style="margin-top:0;">Step B: Create / Update BMS Test Case</h3>
+
+    <div class="ocr-box">
+      <strong style="font-size:13px;">Auto-Read OGOEnergy Screenshot:</strong>
+      <input type="file" id="ocrFile" accept=".png,.jpg,.jpeg">
+      <select id="ocrTarget" style="width:auto;">
+        <option value="evidence">Put into Evidence</option>
+        <option value="initialCond">Put into Initial Conditions</option>
+      </select>
+      <button type="button" onclick="runOcr()">Read Screenshot</button>
+    </div>
+
+    <form id="bmsForm" class="grid">
+      <div>
+        <label>1. Requirement ID (from Step A)</label>
+        <select id="reqId" required>
+          <option value="">-- Add a Requirement above first --</option>
+        </select>
+      </div>
+      <div>
+        <label>2. Test Case ID</label>
+        <input type="text" id="tcId" placeholder="e.g. TC-OVP-001" required>
+      </div>
+
+      <div class="full">
+        <label>3. Test Setup</label>
+        <textarea id="setup" required></textarea>
+        <div class="img-row">
+          <input type="text" id="setupImg" placeholder="Saved image path (auto-filled on upload)">
+          <input type="file" id="setupImgFile" accept=".png,.jpg,.jpeg,.pdf">
+        </div>
+      </div>
+
+      <div>
+        <label>4. Initial Conditions</label>
+        <textarea id="initialCond" required></textarea>
+      </div>
+      <div>
+        <label>5. Test Procedure</label>
+        <textarea id="procedure" required></textarea>
+      </div>
+
+      <div>
+        <label>6. Expected Result</label>
+        <textarea id="expected" required></textarea>
+      </div>
+      <div>
+        <label>7. Acceptance Criteria</label>
+        <textarea id="acceptance" required></textarea>
+      </div>
+
+      <div>
+        <label>8. Pass / Fail Status</label>
+        <select id="status">
+          <option value="PASS">PASS</option>
+          <option value="FAIL">FAIL</option>
+          <option value="PENDING">PENDING</option>
+        </select>
+      </div>
+      <div>
+        <label>9a. Tester Approval (Name &amp; Date)</label>
+        <input type="text" id="approval" placeholder="e.g. Vedant / 28-Nov-2026" required>
+      </div>
+
+      <div class="full">
+        <label>9b. Evidence Notes &amp; Screenshot</label>
+        <textarea id="evidence" required></textarea>
+        <div class="img-row">
+          <input type="text" id="evidenceImg" placeholder="Saved image path (auto-filled on upload)">
+          <input type="file" id="evidenceImgFile" accept=".png,.jpg,.jpeg,.pdf">
+        </div>
+      </div>
+
+      <div class="full">
+        <button type="submit" class="primary" id="submitBtn">Save Test Case &amp; Compile PDF</button>
+        <button type="button" id="cancelBtn" style="display:none;" onclick="cancelEdit()">Cancel Edit</button>
+      </div>
+    </form>
+
+    <h3 style="margin-top:1.5rem; margin-bottom:0.25rem;">Saved Test Cases</h3>
+    <div class="toolbar">
+      <input type="text" id="testSearch" placeholder="Search TC ID, Req ID, tester, evidence..." oninput="debounceTest()">
+      <select id="testStatusFilter" onchange="testPage=1; loadTests();">
+        <option value="">All Statuses</option>
+        <option value="PASS">PASS</option>
+        <option value="FAIL">FAIL</option>
+        <option value="PENDING">PENDING</option>
+      </select>
+      <select id="testPerPage" onchange="testPage=1; loadTests();">
+        <option value="10" selected>10 / page</option>
+        <option value="25">25 / page</option>
+        <option value="50">50 / page</option>
+      </select>
+    </div>
+
+    <table>
+      <thead>
+        <tr><th>Req ID</th><th>Test Case ID</th><th>Status</th><th>Tester</th><th>Actions</th></tr>
+      </thead>
+      <tbody id="listBody"></tbody>
+    </table>
+
+    <div class="pager">
+      <span id="testPageInfo">Page 1 of 1</span>
+      <div>
+        <button type="button" id="testPrevBtn" onclick="changeTestPage(-1)">Prev</button>
+        <button type="button" id="testNextBtn" onclick="changeTestPage(1)">Next</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let allDropdownReqs = [];
+    let currentReqs = [];
+    let currentTests = [];
+
+    let reqPage = 1, reqTotalPages = 1;
+    let testPage = 1, testTotalPages = 1;
+
+    let editReqDbId = null;
+    let editTestDbId = null;
+    let reqTimer = null, testTimer = null;
+
+    const textFields = ['reqId', 'tcId', 'setup', 'setupImg', 'initialCond', 'procedure', 'expected', 'acceptance', 'status', 'approval', 'evidence', 'evidenceImg'];
+
+    function escHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+    }
+
+    function showStatus(msg, isError) {
+      const el = document.getElementById('statusMsg');
+      el.textContent = msg;
+      el.style.display = 'block';
+      el.style.background = isError ? '#f8d7da' : '#d1e7dd';
+      el.style.color = isError ? '#842029' : '#0f5132';
+    }
+
+    async function checkLatex() {
+      const badge = document.getElementById('latexBadge');
+      try {
+        const res = await fetch('/api/latex-check');
+        const data = await res.json();
+        badge.className = data.ok ? 'badge ok' : 'badge err';
+        badge.textContent = data.ok ? 'LaTeX Ready: ' + data.version : 'LaTeX Error: ' + data.error;
+      } catch {
+        badge.className = 'badge err';
+        badge.textContent = 'Could not reach server.';
+      }
+    }
+
+    // --- Requirements Loading & Pagination ---
+    async function loadDropdownReqs() {
+      const res = await fetch('/api/requirements/all');
+      allDropdownReqs = await res.json();
+
+      const sel = document.getElementById('reqId');
+      const prevVal = sel.value;
+      if (allDropdownReqs.length === 0) {
+        sel.innerHTML = '<option value="">-- Add a Requirement above first --</option>';
+      } else {
+        sel.innerHTML = '<option value="">-- Select Requirement ID --</option>' +
+          allDropdownReqs.map(r => `<option value="${escHtml(r.reqId)}">${escHtml(r.reqId)} — ${escHtml(r.title)}</option>`).join('');
+        if (prevVal && allDropdownReqs.some(r => r.reqId === prevVal)) sel.value = prevVal;
+      }
+    }
+
+    async function loadRequirements() {
+      const q = encodeURIComponent(document.getElementById('reqSearch').value.trim());
+      const perPage = document.getElementById('reqPerPage').value;
+      const res = await fetch(`/api/requirements?page=${reqPage}&per_page=${perPage}&q=${q}`);
+      const data = await res.json();
+
+      currentReqs = data.items;
+      reqPage = data.page;
+      reqTotalPages = data.total_pages;
+
+      document.getElementById('reqCount').textContent = data.total;
+      document.getElementById('reqPageInfo').textContent = `Page ${data.page} of ${data.total_pages} (${data.total} items)`;
+      document.getElementById('reqPrevBtn').disabled = reqPage <= 1;
+      document.getElementById('reqNextBtn').disabled = reqPage >= reqTotalPages;
+
+      document.getElementById('reqBody').innerHTML = currentReqs.map(r => `
+        <tr>
+          <td><b>${escHtml(r.reqId)}</b></td>
+          <td>${escHtml(r.title)}</td>
+          <td>${escHtml(r.description)}</td>
+          <td>
+            <button type="button" onclick="editReq(${r.id})">Edit</button>
+            <button type="button" onclick="deleteReq(${r.id})">Delete</button>
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="4" style="color:#777;">No matching requirements.</td></tr>';
+    }
+
+    function changeReqPage(delta) { reqPage += delta; loadRequirements(); }
+    function debounceReq() { clearTimeout(reqTimer); reqTimer = setTimeout(() => { reqPage = 1; loadRequirements(); }, 250); }
+
+    // --- Test Cases Loading & Pagination ---
+    async function loadTests() {
+      const q = encodeURIComponent(document.getElementById('testSearch').value.trim());
+      const st = encodeURIComponent(document.getElementById('testStatusFilter').value);
+      const perPage = document.getElementById('testPerPage').value;
+
+      const res = await fetch(`/api/tests?page=${testPage}&per_page=${perPage}&q=${q}&status=${st}`);
+      const data = await res.json();
+
+      currentTests = data.items;
+      testPage = data.page;
+      testTotalPages = data.total_pages;
+
+      const s = data.stats || {};
+      document.getElementById('statTotal').textContent = `Total Tests: ${s.total_all || 0}`;
+      document.getElementById('statPass').textContent = `PASS: ${s.pass_count || 0}`;
+      document.getElementById('statFail').textContent = `FAIL: ${s.fail_count || 0}`;
+      document.getElementById('statPend').textContent = `PENDING: ${s.pending_count || 0}`;
+
+      document.getElementById('testPageInfo').textContent = `Page ${data.page} of ${data.total_pages} (${data.total} matching)`;
+      document.getElementById('testPrevBtn').disabled = testPage <= 1;
+      document.getElementById('testNextBtn').disabled = testPage >= testTotalPages;
+
+      document.getElementById('listBody').innerHTML = currentTests.map(t => `
+        <tr>
+          <td>${escHtml(t.reqId)}</td>
+          <td><b>${escHtml(t.tcId)}</b></td>
+          <td><b>${escHtml(t.status)}</b></td>
+          <td>${escHtml(t.approval)}</td>
+          <td>
+            <button type="button" onclick="editRow(${t.id})">Edit</button>
+            <button type="button" onclick="deleteRow(${t.id})">Delete</button>
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="5" style="color:#777;">No matching test cases.</td></tr>';
+    }
+
+    function changeTestPage(delta) { testPage += delta; loadTests(); }
+    function debounceTest() { clearTimeout(testTimer); testTimer = setTimeout(() => { testPage = 1; loadTests(); }, 250); }
+
+    // --- Requirement CRUD ---
+    document.getElementById('reqForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const payload = {
+        reqId: document.getElementById('reqFormId').value,
+        title: document.getElementById('reqFormTitle').value,
+        description: document.getElementById('reqFormDesc').value,
+      };
+      const url = editReqDbId === null ? '/api/requirements' : `/api/requirements/${editReqDbId}`;
+      const method = editReqDbId === null ? 'POST' : 'PUT';
+
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) return showStatus(data.error || 'Failed to save requirement.', true);
+
+      cancelReqEdit();
+      await Promise.all([loadDropdownReqs(), loadRequirements(), loadTests()]);
+      showStatus(data.pdf_ok ? 'Requirement saved & PDF updated!' : 'Requirement saved (LaTeX error).', !data.pdf_ok);
+    });
+
+    function editReq(id) {
+      const r = currentReqs.find(x => x.id === id);
+      if (!r) return;
+      editReqDbId = id;
+      document.getElementById('reqFormId').value = r.reqId;
+      document.getElementById('reqFormTitle').value = r.title;
+      document.getElementById('reqFormDesc').value = r.description;
+      document.getElementById('reqSubmitBtn').textContent = 'Update Requirement';
+      document.getElementById('reqCancelBtn').style.display = 'inline-block';
+      window.scrollTo(0, 0);
+    }
+
+    function cancelReqEdit() {
+      editReqDbId = null;
+      document.getElementById('reqForm').reset();
+      document.getElementById('reqSubmitBtn').textContent = 'Add Requirement';
+      document.getElementById('reqCancelBtn').style.display = 'none';
+    }
+
+    async function deleteReq(id) {
+      if (!confirm('Delete this requirement?')) return;
+      const res = await fetch(`/api/requirements/${id}`, { method: 'DELETE' });
+      if (!res.ok) return showStatus('Delete failed.', true);
+      await Promise.all([loadDropdownReqs(), loadRequirements(), loadTests()]);
+      showStatus('Requirement deleted.', false);
+    }
+
+    // --- OCR ---
+    async function runOcr() {
+      const file = document.getElementById('ocrFile').files[0];
+      if (!file) return alert('Choose a screenshot first.');
+      const fd = new FormData();
+      fd.append('image', file);
+      showStatus('Reading screenshot locally...', false);
+
+      const res = await fetch('/api/extract', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (!res.ok) return showStatus(data.error || 'OCR failed', true);
+
+      const entries = Object.entries(data.values || {});
+      if (!entries.length) return showStatus('No matching BMS keys found (try a clearer screenshot).', true);
+
+      const formatted = entries.map(([k, v]) => `${k}: ${v}`).join('\n');
+      const targetId = document.getElementById('ocrTarget').value;
+      const box = document.getElementById(targetId);
+      box.value = (box.value ? box.value + '\n' : '') + formatted;
+
+      if (targetId === 'evidence') document.getElementById('evidenceImg').value = data.image_path;
+      showStatus(`Extracted ${entries.length} BMS fields!`, false);
+    }
+
+    // --- Test Case CRUD ---
+    document.getElementById('bmsForm').addEventListener('submit', async e => {
+      e.preventDefault();
+      const fd = new FormData();
+      textFields.forEach(f => fd.append(f, document.getElementById(f).value));
+
+      const f1 = document.getElementById('setupImgFile').files[0];
+      const f2 = document.getElementById('evidenceImgFile').files[0];
+      if (f1) fd.append('setupImgFile', f1);
+      if (f2) fd.append('evidenceImgFile', f2);
+
+      showStatus('Saving & compiling LaTeX PDF...', false);
+
+      const url = editTestDbId === null ? '/api/tests' : `/api/tests/${editTestDbId}`;
+      const method = editTestDbId === null ? 'POST' : 'PUT';
+
+      const res = await fetch(url, { method, body: fd });
+      const data = await res.json();
+      if (!res.ok) return showStatus(data.error || 'Save failed', true);
+
+      cancelEdit();
+      await loadTests();
+      showStatus(
+        data.pdf_ok ? 'Saved to SQLite and PDF compiled!' : 'Saved to SQLite, but LaTeX compile failed (check terminal).',
+        !data.pdf_ok
+      );
+    });
+
+    function editRow(id) {
+      const t = currentTests.find(x => x.id === id);
+      if (!t) return;
+      editTestDbId = id;
+      const sel = document.getElementById('reqId');
+      if (t.reqId && ![...sel.options].some(o => o.value === t.reqId)) {
+        const opt = document.createElement('option');
+        opt.value = t.reqId;
+        opt.textContent = t.reqId + ' (unlisted)';
+        sel.appendChild(opt);
+      }
+      textFields.forEach(f => document.getElementById(f).value = t[f] || '');
+      document.getElementById('setupImgFile').value = '';
+      document.getElementById('evidenceImgFile').value = '';
+      document.getElementById('submitBtn').textContent = 'Update & Compile PDF';
+      document.getElementById('cancelBtn').style.display = 'inline-block';
+      document.getElementById('bmsForm').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function cancelEdit() {
+      editTestDbId = null;
+      document.getElementById('bmsForm').reset();
+      document.getElementById('submitBtn').textContent = 'Save Test Case & Compile PDF';
+      document.getElementById('cancelBtn').style.display = 'none';
+    }
+
+    async function deleteRow(id) {
+      if (!confirm('Delete this test case?')) return;
+      const res = await fetch(`/api/tests/${id}`, { method: 'DELETE' });
+      const data = await res.json();
+      await loadTests();
+      showStatus(data.pdf_ok ? 'Deleted & PDF updated.' : 'Deleted, LaTeX error.', !data.pdf_ok);
+    }
+
+    checkLatex();
+    loadDropdownReqs();
+    loadRequirements();
+    loadTests();
+  </script>
+</body>
+</html>

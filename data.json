@@ -1,0 +1,39 @@
+{
+  "requirements": [
+    {
+      "reqId": "OGO-REQ-PT-001",
+      "title": "OV warning",
+      "description": "the bms shall 3500.."
+    }
+  ],
+  "tests": [
+    {
+      "reqId": "req-001",
+      "tcId": "TC-001-01",
+      "setup": "All prior alarms are off.",
+      "setupImg": "",
+      "initialCond": "cell over voltage -3500",
+      "procedure": "CONECT AND CHARGE",
+      "expected": "WARKING OF OVER VOLTAGE",
+      "acceptance": "WITH VOLTAGE DELTA 20mV",
+      "status": "PASS",
+      "approval": "Dj",
+      "evidence": "Battery Status: Protection\r\nCell 1: 3326 mV | 24\u2103\r\nCell 10: 3328 mV | 23 \u2103\r\nCell 11: 3327 mV | 23 \u2103\r\nCell 12: 3327 mV | 23 \u2103\r\nCell 13: 3330 mV | 23 \u2103\r\nCell 14: 3329 mV | 23\u2103\r\nCell 15: 3329 mV | 23 \u2103\r\nCell 16: 3330 mV | 23 \u2103\r\nCell 2: 3326 mV | 3327 mV\r\nCell 3: 3327 mV | 23 \u2103\r\nCell 4: 3326 mV | 24\u2103\r\nCell 5: 3327 mV | 3327 mV\r\nCell 6: 3327 mV | 23 \u2103\r\nCell 7: 3327 mV | 23\u2103\r\nCell 8: 3327 mV | 23 \u2103\r\nCell 9: 3328 mV | 23 \u2103\r\nCell Balancing Status: O\r\nCell Delta Temp (\u00b0C): 1\r\nCell Delta Voltage (mv): 4\r\nCharge OC Time: 0 min\r\nCommunication Status: OK\r\nCum Charge Time (hr): 136.3\r\nCum Chrg Energy(kWh): 93.5\r\nCum Discharge (Ah): 1648.7\r\nCum Discharge (kwh): 1.23\r\nCum Discharge Time(hr): 1322.8\r\nCumulative Charge (Ah): 1979.0\r\nCycle Count: 24\r\nDischarge OC Time: 0 min\r\nMOSFET Status: Check Batt Alm\r\nMax Cell Temp (\u00b0C): 24\r\nMax Cell Voltage (mv): 3330\r\nMax Chrg Curr Limit (C): 0\r\nMin Cell Temp (\u00b0C): 23\r\nMin Cell Voltage (mv): 3326\r\nModule Internal Temp (\u00b0C): 33\r\nMosfet Temp (\u00b0C): 24\r\nPack Current (A): 0.00\r\nPack Voltage (V): 53.07\r\nRTC: 2026-10-17 14:11:49 Software Version\r\nSOC (%): 86\r\nSOH (%): 100",
+      "evidenceImg": "images/1795813885_ALARM.png"
+    },
+    {
+      "reqId": "req-001",
+      "tcId": "TC-001-01",
+      "setup": "All prior alarms are off.",
+      "setupImg": "",
+      "initialCond": "cell over voltage -3500",
+      "procedure": "CONECT AND CHARGE",
+      "expected": "WARKING OF OVER VOLTAGE",
+      "acceptance": "WITH VOLTAGE DELTA 20mV",
+      "status": "PASS",
+      "approval": "Dj",
+      "evidence": "Battery Status: Protection\r\nCell 1: 3326 mV | 24\u2103\r\nCell 10: 3328 mV | 23 \u2103\r\nCell 11: 3327 mV | 23 \u2103\r\nCell 12: 3327 mV | 23 \u2103\r\nCell 13: 3330 mV | 23 \u2103\r\nCell 14: 3329 mV | 23\u2103\r\nCell 15: 3329 mV | 23 \u2103\r\nCell 16: 3330 mV | 23 \u2103\r\nCell 2: 3326 mV | 3327 mV\r\nCell 3: 3327 mV | 23 \u2103\r\nCell 4: 3326 mV | 24\u2103\r\nCell 5: 3327 mV | 3327 mV\r\nCell 6: 3327 mV | 23 \u2103\r\nCell 7: 3327 mV | 23\u2103\r\nCell 8: 3327 mV | 23 \u2103\r\nCell 9: 3328 mV | 23 \u2103\r\nCell Balancing Status: O\r\nCell Delta Temp (\u00b0C): 1\r\nCell Delta Voltage (mv): 4\r\nCharge OC Time: 0 min\r\nCommunication Status: OK\r\nCum Charge Time (hr): 136.3\r\nCum Chrg Energy(kWh): 93.5\r\nCum Discharge (Ah): 1648.7\r\nCum Discharge (kwh): 1.23\r\nCum Discharge Time(hr): 1322.8\r\nCumulative Charge (Ah): 1979.0\r\nCycle Count: 24\r\nDischarge OC Time: 0 min\r\nMOSFET Status: Check Batt Alm\r\nMax Cell Temp (\u00b0C): 24\r\nMax Cell Voltage (mv): 3330\r\nMax Chrg Curr Limit (C): 0\r\nMin Cell Temp (\u00b0C): 23\r\nMin Cell Voltage (mv): 3326\r\nModule Internal Temp (\u00b0C): 33\r\nMosfet Temp (\u00b0C): 24\r\nPack Current (A): 0.00\r\nPack Voltage (V): 53.07\r\nRTC: 2026-10-17 14:11:49 Software Version\r\nSOC (%): 86\r\nSOH (%): 100",
+      "evidenceImg": "images/1795813885_ALARM.png"
+    }
+  ]
+}
