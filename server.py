@@ -8,8 +8,12 @@ import socket
 import sqlite3
 import threading
 import subprocess
+from contextlib import closing
 from flask import Flask, request, jsonify, send_from_directory
-
+import gdrive_sync
+from flask import Flask, request, jsonify, send_from_directory, redirect
+from google_auth_oauthlib.flow import Flow
+from googleapiclient.discovery import build
 if getattr(sys, "frozen", False):
     APP_DIR = os.path.dirname(sys.executable)
     BUNDLE_DIR = getattr(sys, "_MEIPASS", APP_DIR)
@@ -42,7 +46,7 @@ def get_conn():
 
 
 def init_db():
-    with get_conn() as conn:
+    with closing(get_conn()) as conn, conn:
         conn.executescript("""
             CREATE TABLE IF NOT EXISTS requirements (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -103,11 +107,15 @@ def init_db():
                             t.get("evidence", ""), t.get("evidenceImg", ""),
                         ),
                     )
-                conn.commit()
                 os.replace(OLD_JSON_FILE, OLD_JSON_FILE + ".migrated")
                 print(f"[MIGRATED] Imported {len(old_reqs)} requirements and {len(old_tests)} tests into SQLite.")
             except Exception as e:
                 print(f"[WARN] Could not migrate data.json: {e}")
+
+
+# Initialize on import (required for Render/Gunicorn and local runs)
+gdrive_sync.sync_down(DB_FILE, IMG_DIR)
+init_db()
 
 
 def serialize_req(r):
@@ -188,7 +196,12 @@ def save_image(file_storage):
         raise ValueError("Only .png, .jpg, .jpeg, or .pdf images are supported.")
     stem = re.sub(r"[^A-Za-z0-9_-]", "_", os.path.splitext(file_storage.filename)[0])
     filename = f"{int(time.time())}_{stem}{ext}"
-    file_storage.save(os.path.join(IMG_DIR, filename))
+    saved_path = os.path.join(IMG_DIR, filename)
+    file_storage.save(saved_path)
+    try:
+        gdrive_sync.upload_image(saved_path, filename)
+    except Exception as e:
+        print(f"[GDRIVE ERR] Image upload failed: {e}")
     return f"images/{filename}"
 
 
@@ -222,7 +235,7 @@ def img_block(path):
 
 def write_tex_and_compile():
     with compile_lock:
-        with get_conn() as conn:
+        with closing(get_conn()) as conn:
             reqs = [serialize_req(r) for r in conn.execute("SELECT * FROM requirements ORDER BY id ASC").fetchall()]
             tests = [serialize_test(t) for t in conn.execute("SELECT * FROM test_cases ORDER BY id ASC").fetchall()]
 
@@ -292,7 +305,6 @@ def write_tex_and_compile():
             f.write(tex)
 
         exe = find_pdflatex()
-        # Run 2 passes so multi-page longtable column widths align cleanly
         for _ in range(2):
             proc = subprocess.run(
                 [exe, "-interaction=nonstopmode", "-no-shell-escape", "main.tex"],
@@ -305,6 +317,21 @@ def write_tex_and_compile():
                 print("LaTeX Error:\n", proc.stdout[-1500:])
                 return False, proc.stdout[-1200:]
         return True, proc.stdout[-1200:]
+
+
+def sync_db_and_compile():
+    ok, log = write_tex_and_compile()
+    if gdrive_sync.is_enabled():
+        with compile_lock:
+            try:
+                with closing(get_conn()) as conn:
+                    conn.execute("PRAGMA wal_checkpoint(TRUNCATE);")
+                gdrive_sync.upload_or_update(DB_FILE, "bms_data.db")
+                if ok and os.path.exists(MAIN_PDF):
+                    gdrive_sync.upload_or_update(MAIN_PDF, "main.pdf")
+            except Exception as e:
+                print(f"[GDRIVE ERR] DB/PDF upload failed: {e}")
+    return ok, log
 
 
 def parse_test_form(form, files):
@@ -354,10 +381,10 @@ def serve_img(filename):
     return send_from_directory(IMG_DIR, filename)
 
 
-# --- Requirements Routes (Paginated + Search + Dropdown List) ---
+# --- Requirements Routes ---
 @app.route("/api/requirements/all", methods=["GET"])
 def get_all_requirements_dropdown():
-    with get_conn() as conn:
+    with closing(get_conn()) as conn:
         rows = conn.execute("SELECT id, req_id, title FROM requirements ORDER BY req_id ASC").fetchall()
         return jsonify([{"id": r["id"], "reqId": r["req_id"], "title": r["title"]} for r in rows])
 
@@ -368,14 +395,13 @@ def get_requirements():
     per_page = min(100, max(1, request.args.get("per_page", 10, type=int)))
     q = (request.args.get("q") or "").strip()
 
-    where = ""
-    params = []
+    where, params = "", []
     if q:
         where = "WHERE req_id LIKE ? OR title LIKE ? OR description LIKE ?"
         like_q = f"%{q}%"
         params = [like_q, like_q, like_q]
 
-    with get_conn() as conn:
+    with closing(get_conn()) as conn:
         total = conn.execute(f"SELECT COUNT(*) FROM requirements {where}", params).fetchone()[0]
         total_pages = max(1, (total + per_page - 1) // per_page)
         page = min(page, total_pages)
@@ -404,7 +430,7 @@ def add_requirement():
     if not req_id or not title:
         return jsonify({"error": "Requirement ID and Title are required."}), 400
 
-    with get_conn() as conn:
+    with closing(get_conn()) as conn, conn:
         dup = conn.execute("SELECT id FROM requirements WHERE LOWER(req_id) = LOWER(?)", (req_id,)).fetchone()
         if dup:
             return jsonify({"error": f"Requirement ID '{req_id}' already exists."}), 400
@@ -412,9 +438,8 @@ def add_requirement():
             "INSERT INTO requirements (req_id, title, description) VALUES (?, ?, ?)",
             (req_id, title, desc),
         )
-        conn.commit()
 
-    ok, log = write_tex_and_compile()
+    ok, log = sync_db_and_compile()
     return jsonify({"ok": True, "pdf_ok": ok, "log": log})
 
 
@@ -427,7 +452,7 @@ def update_requirement(row_id):
     if not req_id or not title:
         return jsonify({"error": "Requirement ID and Title are required."}), 400
 
-    with get_conn() as conn:
+    with closing(get_conn()) as conn, conn:
         existing = conn.execute("SELECT * FROM requirements WHERE id = ?", (row_id,)).fetchone()
         if not existing:
             return jsonify({"error": "Requirement not found."}), 404
@@ -445,25 +470,23 @@ def update_requirement(row_id):
         )
         if old_id != req_id:
             conn.execute("UPDATE test_cases SET req_id = ? WHERE req_id = ?", (req_id, old_id))
-        conn.commit()
 
-    ok, log = write_tex_and_compile()
+    ok, log = sync_db_and_compile()
     return jsonify({"ok": True, "pdf_ok": ok, "log": log})
 
 
 @app.route("/api/requirements/<int:row_id>", methods=["DELETE"])
 def delete_requirement(row_id):
-    with get_conn() as conn:
+    with closing(get_conn()) as conn, conn:
         cur = conn.execute("DELETE FROM requirements WHERE id = ?", (row_id,))
-        conn.commit()
         if cur.rowcount == 0:
             return jsonify({"error": "Requirement not found."}), 404
 
-    ok, log = write_tex_and_compile()
+    ok, log = sync_db_and_compile()
     return jsonify({"ok": True, "pdf_ok": ok, "log": log})
 
 
-# --- Test Cases Routes (Paginated + Search + Filter + Stats) ---
+# --- Test Cases Routes ---
 @app.route("/api/tests", methods=["GET"])
 def get_tests():
     page = max(1, request.args.get("page", 1, type=int))
@@ -472,8 +495,7 @@ def get_tests():
     status_filter = (request.args.get("status") or "").strip().upper()
     req_filter = (request.args.get("req_id") or "").strip()
 
-    clauses = []
-    params = []
+    clauses, params = [], []
     if q:
         clauses.append("(tc_id LIKE ? OR req_id LIKE ? OR setup LIKE ? OR evidence LIKE ? OR approval LIKE ?)")
         like_q = f"%{q}%"
@@ -487,7 +509,7 @@ def get_tests():
 
     where = ("WHERE " + " AND ".join(clauses)) if clauses else ""
 
-    with get_conn() as conn:
+    with closing(get_conn()) as conn:
         total = conn.execute(f"SELECT COUNT(*) FROM test_cases {where}", params).fetchone()[0]
         total_pages = max(1, (total + per_page - 1) // per_page)
         page = min(page, total_pages)
@@ -524,7 +546,17 @@ def add_test():
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
 
-    with get_conn() as conn:
+    if not entry["reqId"] or not entry["tcId"]:
+        return jsonify({"error": "Requirement ID and Test Case ID are required."}), 400
+
+    with closing(get_conn()) as conn, conn:
+        dup = conn.execute(
+            "SELECT id FROM test_cases WHERE LOWER(tc_id) = LOWER(?)",
+            (entry["tcId"],),
+        ).fetchone()
+        if dup:
+            return jsonify({"error": f"Test Case ID '{entry['tcId']}' already exists."}), 400
+
         conn.execute(
             """INSERT INTO test_cases
                (req_id, tc_id, setup, setup_img, initial_cond, procedure, expected, acceptance, status, approval, evidence, evidence_img)
@@ -536,9 +568,8 @@ def add_test():
                 entry["evidence"], entry["evidenceImg"],
             ),
         )
-        conn.commit()
 
-    ok, log = write_tex_and_compile()
+    ok, log = sync_db_and_compile()
     return jsonify({"ok": True, "pdf_ok": ok, "log": log})
 
 
@@ -549,7 +580,17 @@ def update_test(row_id):
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
 
-    with get_conn() as conn:
+    if not entry["reqId"] or not entry["tcId"]:
+        return jsonify({"error": "Requirement ID and Test Case ID are required."}), 400
+
+    with closing(get_conn()) as conn, conn:
+        dup = conn.execute(
+            "SELECT id FROM test_cases WHERE LOWER(tc_id) = LOWER(?) AND id != ?",
+            (entry["tcId"], row_id),
+        ).fetchone()
+        if dup:
+            return jsonify({"error": f"Test Case ID '{entry['tcId']}' already exists."}), 400
+
         cur = conn.execute(
             """UPDATE test_cases
                SET req_id=?, tc_id=?, setup=?, setup_img=?, initial_cond=?, procedure=?,
@@ -563,25 +604,11 @@ def update_test(row_id):
                 entry["evidence"], entry["evidenceImg"], row_id,
             ),
         )
-        conn.commit()
         if cur.rowcount == 0:
             return jsonify({"error": "Test case not found."}), 404
 
-    ok, log = write_tex_and_compile()
+    ok, log = sync_db_and_compile()
     return jsonify({"ok": True, "pdf_ok": ok, "log": log})
-
-
-@app.route("/api/tests/<int:row_id>", methods=["DELETE"])
-def delete_test(row_id):
-    with get_conn() as conn:
-        cur = conn.execute("DELETE FROM test_cases WHERE id = ?", (row_id,))
-        conn.commit()
-        if cur.rowcount == 0:
-            return jsonify({"error": "Test case not found."}), 404
-
-    ok, log = write_tex_and_compile()
-    return jsonify({"ok": True, "pdf_ok": ok, "log": log})
-
 
 @app.route("/api/extract", methods=["POST"])
 def api_extract():
@@ -600,8 +627,81 @@ def api_extract():
         return jsonify({"error": f"OCR failed: {e}"}), 500
 
 
+@app.route("/api/sync-down", methods=["POST"])
+def api_sync_down():
+    if not gdrive_sync.is_enabled():
+        return jsonify({"synced": False, "message": "Local mode (Google Drive not configured)."})
+    with compile_lock:
+        ok, msg = gdrive_sync.sync_down(DB_FILE, IMG_DIR)
+        if not ok:
+            return jsonify({"synced": False, "error": msg}), 500
+        init_db()
+    pdf_ok, _ = write_tex_and_compile()
+    return jsonify({"synced": True, "pdf_ok": pdf_ok, "message": msg})
+
+PENDING_FLOWS = {}
+
+
+@app.route("/api/gdrive/status", methods=["GET"])
+def api_gdrive_status():
+    return jsonify({
+        "enabled": gdrive_sync.is_enabled(),
+        "folder_id": gdrive_sync.get_folder_id(),
+        "has_token": bool(os.environ.get("GDRIVE_TOKEN_JSON") or os.path.exists(gdrive_sync.TOKEN_FILE)),
+        "has_credentials": os.path.exists(os.path.join(APP_DIR, "credentials.json")),
+    })
+
+
+@app.route("/api/gdrive/toggle", methods=["POST"])
+def api_gdrive_toggle():
+    body = request.get_json(silent=True) or {}
+    enabled = bool(body.get("enabled", True))
+    folder_id = (body.get("folder_id") or gdrive_sync.get_folder_id()).strip()
+    gdrive_sync.save_config(folder_id, enabled=enabled)
+    return jsonify({"enabled": gdrive_sync.is_enabled(), "folder_id": gdrive_sync.get_folder_id()})
+
+
+@app.route("/api/gdrive/connect", methods=["GET"])
+def api_gdrive_connect():
+    cred_path = os.path.join(APP_DIR, "credentials.json")
+    if not os.path.exists(cred_path):
+        return "Missing credentials.json in project folder.", 400
+    if not request.host.startswith(("localhost", "127.0.0.1")):
+        return "Open http://localhost:5000 on the host PC to authorize Google Drive.", 400
+
+    os.environ["OAUTHLIB_INSECURE_TRANSPORT"] = "1"
+    redirect_uri = f"http://{request.host}/api/gdrive/callback"
+    flow = Flow.from_client_secrets_file(cred_path, scopes=gdrive_sync.SCOPES, redirect_uri=redirect_uri)
+    auth_url, state = flow.authorization_url(access_type="offline", prompt="consent")
+    PENDING_FLOWS[state] = flow
+    return redirect(auth_url)
+
+
+@app.route("/api/gdrive/callback", methods=["GET"])
+def api_gdrive_callback():
+    os.environ["OAUTHLIB_INSECURE_TRANSPORT"] = "1"
+    state = request.args.get("state")
+    flow = PENDING_FLOWS.pop(state, None)
+    if not flow:
+        return "OAuth session expired. Go back and click Connect Google Drive again.", 400
+
+    flow.fetch_token(authorization_response=request.url)
+    creds = flow.credentials
+    with open(gdrive_sync.TOKEN_FILE, "w", encoding="utf-8") as f:
+        f.write(creds.to_json())
+
+    folder_id = gdrive_sync.get_folder_id()
+    if not folder_id:
+        service = build("drive", "v3", credentials=creds, cache_discovery=False)
+        folder = service.files().create(
+            body={"name": "BMS_Report_App", "mimeType": "application/vnd.google-apps.folder"},
+            fields="id",
+        ).execute()
+        folder_id = folder["id"]
+
+    gdrive_sync.save_config(folder_id, enabled=True)
+    return redirect("/")
 if __name__ == "__main__":
-    init_db()
     latex = check_latex()
     ip = get_wifi_ip()
     print("\n==================================================")
@@ -609,8 +709,9 @@ if __name__ == "__main__":
         print(f" [OK] LaTeX  : {latex['version']}")
     else:
         print(f" [ERR] LaTeX : {latex['error']}")
+    print(f" Drive Sync  : {'ENABLED' if gdrive_sync.is_enabled() else 'LOCAL ONLY'}")
     print(f" SQLite DB   : {DB_FILE}")
     print(f" Local PC    : http://localhost:5000")
     print(f" Wi-Fi LAN   : http://{ip}:5000")
     print("==================================================\n")
-    app.run(host="0.0.0.0", port=5000, threaded=True)
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)), threaded=True)

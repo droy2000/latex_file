@@ -1,0 +1,10 @@
+venv/
+credentials.json
+token.json
+bms_data.db*
+images/
+*.pdf
+*.aux
+*.log
+__pycache__/
+gdrive_config.json

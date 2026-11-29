@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.28 (MiKTeX 25.12) (preloaded format=pdflatex 2026.11.28)  28 NOV 2026 02:52
+This is pdfTeX, Version 3.141592653-2.6-1.40.28 (MiKTeX 25.12) (preloaded format=pdflatex 2026.11.28)  29 NOV 2026 18:13
 entering extended mode
  %&-line parsing enabled.
 **./main.tex
@@ -93,6 +93,25 @@ Package: array 2025/09/25 v2.6n Tabular extension package (FMi)
 \TX@cols=\count286
 \TX@ftn=\toks20
 )
+(C:\Users\ASUS\AppData\Local\Programs\MiKTeX\tex/latex/tools\longtable.sty
+Package: longtable 2025-10-13 v4.24 Multi-page Table package (DPC)
+\LTleft=\skip53
+\LTright=\skip54
+\LTpre=\skip55
+\LTpost=\skip56
+\LTchunksize=\count287
+\LTcapwidth=\dimen166
+\LT@head=\box55
+\LT@firsthead=\box56
+\LT@foot=\box57
+\LT@lastfoot=\box58
+\LT@gbox=\box59
+\LT@cols=\count288
+\LT@rows=\count289
+\c@LT@tables=\count290
+\c@LT@chunks=\count291
+\LT@p@ftn=\toks21
+)
 (C:\Users\ASUS\AppData\Local\Programs\MiKTeX\tex/latex/xcolor\xcolor.sty
 Package: xcolor 2024/09/29 v3.02 LaTeX color extensions (UK)
 
@@ -113,31 +132,31 @@ Package xcolor Info: Model `Gray' substituted by `gray' on input line 1371.
 Package xcolor Info: Model `wave' substituted by `hsb' on input line 1372.
 ) (C:\Users\ASUS\AppData\Local\Programs\MiKTeX\tex/latex/colortbl\colortbl.sty
 Package: colortbl 2026/05/01 v1.0l Color table columns (DPC)
-\everycr=\toks21
-\minrowclearance=\skip53
-\rownum=\count287
+\everycr=\toks22
+\minrowclearance=\skip57
+\rownum=\count292
 )
 (C:\Users\ASUS\AppData\Local\Programs\MiKTeX\tex/latex/l3backend\l3backend-pdft
 ex.def
 File: l3backend-pdftex.def 2025-10-09 L3 backend support: PDF output (pdfTeX)
-\l__color_backend_stack_int=\count288
+\l__color_backend_stack_int=\count293
 ) (main.aux)
 \openout1 = `main.aux'.
 
-LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 12.
-LaTeX Font Info:    ... okay on input line 12.
-LaTeX Font Info:    Checking defaults for OMS/cmsy/m/n on input line 12.
-LaTeX Font Info:    ... okay on input line 12.
-LaTeX Font Info:    Checking defaults for OT1/cmr/m/n on input line 12.
-LaTeX Font Info:    ... okay on input line 12.
-LaTeX Font Info:    Checking defaults for T1/cmr/m/n on input line 12.
-LaTeX Font Info:    ... okay on input line 12.
-LaTeX Font Info:    Checking defaults for TS1/cmr/m/n on input line 12.
-LaTeX Font Info:    ... okay on input line 12.
-LaTeX Font Info:    Checking defaults for OMX/cmex/m/n on input line 12.
-LaTeX Font Info:    ... okay on input line 12.
-LaTeX Font Info:    Checking defaults for U/cmr/m/n on input line 12.
-LaTeX Font Info:    ... okay on input line 12.
+LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 13.
+LaTeX Font Info:    ... okay on input line 13.
+LaTeX Font Info:    Checking defaults for OMS/cmsy/m/n on input line 13.
+LaTeX Font Info:    ... okay on input line 13.
+LaTeX Font Info:    Checking defaults for OT1/cmr/m/n on input line 13.
+LaTeX Font Info:    ... okay on input line 13.
+LaTeX Font Info:    Checking defaults for T1/cmr/m/n on input line 13.
+LaTeX Font Info:    ... okay on input line 13.
+LaTeX Font Info:    Checking defaults for TS1/cmr/m/n on input line 13.
+LaTeX Font Info:    ... okay on input line 13.
+LaTeX Font Info:    Checking defaults for OMX/cmex/m/n on input line 13.
+LaTeX Font Info:    ... okay on input line 13.
+LaTeX Font Info:    Checking defaults for U/cmr/m/n on input line 13.
+LaTeX Font Info:    ... okay on input line 13.
 
 *geometry* driver: auto-detecting
 *geometry* detected driver: pdftex
@@ -177,17 +196,17 @@ LaTeX Font Info:    ... okay on input line 12.
 (C:\Users\ASUS\AppData\Local\Programs\MiKTeX\tex/context/base/mkii\supp-pdf.mki
 i
 [Loading MPS to PDF converter (version 2006.09.02).]
-\scratchcounter=\count289
-\scratchdimen=\dimen166
-\scratchbox=\box55
-\nofMPsegments=\count290
-\nofMParguments=\count291
-\everyMPshowfont=\toks22
-\MPscratchCnt=\count292
-\MPscratchDim=\dimen167
-\MPnumerator=\count293
-\makeMPintoPDFobject=\count294
-\everyMPtoPDFconversion=\toks23
+\scratchcounter=\count294
+\scratchdimen=\dimen167
+\scratchbox=\box60
+\nofMPsegments=\count295
+\nofMParguments=\count296
+\everyMPshowfont=\toks23
+\MPscratchCnt=\count297
+\MPscratchDim=\dimen168
+\MPnumerator=\count298
+\makeMPintoPDFobject=\count299
+\everyMPtoPDFconversion=\toks24
 )
 (C:\Users\ASUS\AppData\Local\Programs\MiKTeX\tex/latex/epstopdf-pkg\epstopdf-ba
 se.sty
@@ -199,11 +218,25 @@ Package epstopdf-base Info: Redefining graphics rule for `.eps' on input line 4
 g
 File: epstopdf-sys.cfg 2021/03/18 v2.0 Configuration of epstopdf for MiKTeX
 )) (bms_tests.tex
+Underfull \hbox (badness 10000) in paragraph at lines 9--9
+[]|\T1/cmr/bx/n/10.95 OGO-REQ-PT-
+ []
+
+
+Underfull \hbox (badness 10000) in paragraph at lines 10--10
+[]|\T1/cmr/bx/n/10.95 OGO-REQ-PT-
+ []
+
+
+Underfull \hbox (badness 10000) in paragraph at lines 10--10
+[]|\T1/cmr/m/n/10.95 Cell OV Pro-tec-tion
+ []
+
 File: images/1795813885_ALARM.png Graphic file (type png)
 <use images/1795813885_ALARM.png>
-Package pdftex.def Info: images/1795813885_ALARM.png  used on input line 29.
+Package pdftex.def Info: images/1795813885_ALARM.png  used on input line 40.
 (pdftex.def)             Requested size: 252.91203pt x 142.26302pt.
- [1
+[1
 
 {C:/Users/ASUS/AppData/Local/MiKTeX/fonts/map/pdftex/pdftex.map}]
 Overfull \vbox (175.29279pt too high) has occurred while \output is active []
@@ -212,23 +245,46 @@ Overfull \vbox (175.29279pt too high) has occurred while \output is active []
 [2 <./images/1795813885_ALARM.png>]
 File: images/1795813885_ALARM.png Graphic file (type png)
 <use images/1795813885_ALARM.png>
-Package pdftex.def Info: images/1795813885_ALARM.png  used on input line 43.
+Package pdftex.def Info: images/1795813885_ALARM.png  used on input line 54.
 (pdftex.def)             Requested size: 252.91203pt x 142.26302pt.
-) [3]
+ [3]
 Overfull \vbox (152.45193pt too high) has occurred while \output is active []
 
 
-[4] [5] (main.aux)
+[4]
+File: images/1795956164_Screenshot__5_.png Graphic file (type png)
+<use images/1795956164_Screenshot__5_.png>
+Package pdftex.def Info: images/1795956164_Screenshot__5_.png  used on input li
+ne 68.
+(pdftex.def)             Requested size: 165.9748pt x 142.26411pt.
+File: images/1795956169_Screenshot__6_.png Graphic file (type png)
+<use images/1795956169_Screenshot__6_.png>
+Package pdftex.def Info: images/1795956169_Screenshot__6_.png  used on input li
+ne 68.
+(pdftex.def)             Requested size: 259.07693pt x 142.2639pt.
+File: images/1795956168_Screenshot__5_.png Graphic file (type png)
+<use images/1795956168_Screenshot__5_.png>
+Package pdftex.def Info: images/1795956168_Screenshot__5_.png  used on input li
+ne 82.
+(pdftex.def)             Requested size: 165.9748pt x 142.26411pt.
+File: images/1795956173_Screenshot__6_.png Graphic file (type png)
+<use images/1795956173_Screenshot__6_.png>
+Package pdftex.def Info: images/1795956173_Screenshot__6_.png  used on input li
+ne 82.
+(pdftex.def)             Requested size: 259.07693pt x 142.2639pt.
+) [5 <./images/1795956164_Screenshot__5_.png> <./images/1795956169_Screenshot__
+6_.png>] [6 <./images/1795956168_Screenshot__5_.png> <./images/1795956173_Scree
+nshot__6_.png>] (main.aux)
  ***********
 LaTeX2e <2025-11-01>
 L3 programming layer <2025-12-24>
  ***********
  ) 
 Here is how much of TeX's memory you used:
- 2896 strings out of 467871
- 43884 string characters out of 5418859
- 470491 words of memory out of 5000000
- 31770 multiletter control sequences out of 15000+600000
+ 3034 strings out of 467871
+ 46711 string characters out of 5418859
+ 477001 words of memory out of 5000000
+ 31905 multiletter control sequences out of 15000+600000
  636204 words of font info for 57 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
  57i,13n,83p,1730b,321s stack positions out of 10000i,1000n,20000p,200000b,200000s
@@ -240,9 +296,9 @@ ec/dpi600\ecbx1440.pk> <C:\Users\ASUS\AppData\Local\MiKTeX\fonts/pk/ljfour/jkna
 ppen/ec/dpi600\ecrm1000.pk> <C:\Users\ASUS\AppData\Local\MiKTeX\fonts/pk/ljfour
 /jknappen/ec/dpi600\ecbx1728.pk><C:/Users/ASUS/AppData/Local/Programs/MiKTeX/fo
 nts/type1/public/amsfonts/cm/cmsy8.pfb>
-Output written on main.pdf (5 pages, 274493 bytes).
+Output written on main.pdf (6 pages, 636347 bytes).
 PDF statistics:
- 216 PDF objects out of 1000 (max. 8388607)
+ 232 PDF objects out of 1000 (max. 8388607)
  0 named destinations out of 1000 (max. 500000)
- 6 words of extra memory for PDF output out of 10000 (max. 10000000)
+ 26 words of extra memory for PDF output out of 10000 (max. 10000000)
 
